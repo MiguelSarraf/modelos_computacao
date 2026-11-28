@@ -100,7 +100,7 @@ class automato_finito:
 		Processa uma palavra usando busca em largura para testar múltiplos caminhos possíveis (AFND).
 		Se log for fornecido e a palavra for aceita, exporta o primeiro caminho de aceitação encontrado em CSV.
 		"""
-		limite_profundidade = self.profundidade_maxima * len(palavra)
+		limite_profundidade = self.profundidade_maxima * (len(palavra) + 1)
 		# Cada elemento na fila guarda: (estado_atual, index_palavra, profundidade, caminho_percorrido)
 		fila = deque([(self.S, 0, 0, [])])
 

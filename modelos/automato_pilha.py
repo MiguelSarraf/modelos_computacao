@@ -77,7 +77,7 @@ class automato_pilha:
 		Processa uma palavra usando busca em largura para simular o não-determinismo com pilha.
 		Se log for fornecido e a palavra for aceita, exporta o primeiro caminho de aceitação encontrado em CSV.
 		"""
-		limite_profundidade = self.profundidade_maxima * len(palavra)
+		limite_profundidade = self.profundidade_maxima * (len(palavra) + 1)
 		# Fila guarda: (estado_atual, index_palavra, pilha_conteudo, profundidade, caminho_percorrido)
 		# A pilha é representada como uma tupla para manter imutabilidade na fila (topo é o último elemento)
 		fila = deque([(self.S, 0, (), 0, [])])

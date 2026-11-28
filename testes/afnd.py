@@ -8,7 +8,8 @@ testes = [
 	"ab",
 	"aaaaa",
 	"aaaaaaba",
-	"aabb"
+	"aabb",
+	""
 ]
 
 for teste in testes:
