@@ -1,3 +1,5 @@
+#!/usr/bin/env python3
+
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from PIL import Image, ImageTk
@@ -109,6 +111,17 @@ class AppModelosComputacao:
             state=tk.DISABLED
         )
         self.btn_desenhar.pack(fill=tk.X, pady=5)
+
+        # Container inferior para botões de controle global como Fechar no canto inferior direito
+        self.frame_botoes_inferior = ttk.Frame(self.frame_direito)
+        self.frame_botoes_inferior.pack(side=tk.BOTTOM, fill=tk.X, pady=(10, 0))
+
+        self.btn_fechar = ttk.Button(
+            self.frame_botoes_inferior,
+            text="Fechar",
+            command=self.root.destroy
+        )
+        self.btn_fechar.pack(side=tk.RIGHT, padx=5, pady=5)
 
     def _obter_caminho_logo(self):
         caminhos_logo = ["logo.png", "logo.jpg", "logo_computacao.png"]
