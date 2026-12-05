@@ -183,7 +183,6 @@ class automato_pilha:
 			label = "\n".join(sorted(rotulos))
 			dot.edge(origem, dest, label=label)
 
-		display(dot)
 		return dot.render(nome_arquivo, cleanup=True)
 
 	@classmethod

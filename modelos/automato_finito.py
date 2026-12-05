@@ -194,7 +194,6 @@ class automato_finito:
 				label = ", ".join(sorted(simbolos))
 				dot.edge(origem, dest, label=label)
 
-		display(dot)
 		return dot.render(nome_arquivo, cleanup=True)
 
 	@classmethod

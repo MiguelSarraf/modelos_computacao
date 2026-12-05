@@ -101,7 +101,6 @@ class maquina_mealy:
 			label = ", ".join(sorted(simbolos))
 			dot.edge(origem, dest, label=label)
 
-		display(dot)
 		return dot.render(nome_arquivo, cleanup=True)
 
 	@classmethod
@@ -220,7 +219,6 @@ class maquina_moore:
 			label = ", ".join(sorted(simbolos))
 			dot.edge(origem, dest, label=label)
 
-		display(dot)
 		return dot.render(nome_arquivo, cleanup=True)
 
 	@classmethod
