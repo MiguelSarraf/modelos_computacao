@@ -196,6 +196,26 @@ class automato_finito:
 
 		return dot.render(nome_arquivo, cleanup=True)
 
+	def num_estados(self):
+		return len(self.Q)
+
+	def fator_ramificacao(self):
+		fator_max = 0
+		for q, trans in self.delta.items():
+			count = 0
+			for simbolo, destinos in trans.items():
+				if self.deterministico:
+					count += 1
+				else:
+					count += len(destinos) if isinstance(destinos, (list, set)) else 1
+			fator_max = max(fator_max, count)
+		return fator_max
+
+	def taxa_aceitacao(self):
+		estados_finais = getattr(self, "F", set())
+		nomes_finais = {f[0] if isinstance(f, tuple) else f for f in estados_finais}
+		return (len(nomes_finais) / self.num_estados()) * 100
+
 	@classmethod
 	def carrega_json(cls, caminho_arquivo: str, deterministico: bool = True) -> "automato_finito":
 		"""

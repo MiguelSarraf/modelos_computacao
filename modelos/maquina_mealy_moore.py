@@ -103,6 +103,20 @@ class maquina_mealy:
 
 		return dot.render(nome_arquivo, cleanup=True)
 
+	def num_estados(self):
+		return len(self.Q)
+
+	def fator_ramificacao(self):
+		fator_max = 0
+		for q, trans in self.delta.items():
+			fator_max = max(fator_max, len(trans))
+		return fator_max
+
+	def taxa_aceitacao(self):
+		estados_finais = getattr(self, "F", set())
+		nomes_finais = {f[0] if isinstance(f, tuple) else f for f in estados_finais}
+		return (len(nomes_finais) / self.num_estados()) * 100
+
 	@classmethod
 	def carrega_json(cls, caminho_arquivo: str) -> "maquina_mealy":
 		with open(caminho_arquivo, 'r', encoding='utf-8') as f:
@@ -220,6 +234,20 @@ class maquina_moore:
 			dot.edge(origem, dest, label=label)
 
 		return dot.render(nome_arquivo, cleanup=True)
+
+	def num_estados(self):
+		return len(self.Q)
+
+	def fator_ramificacao(self):
+		fator_max = 0
+		for q, trans in self.delta.items():
+			fator_max = max(fator_max, len(trans))
+		return fator_max
+
+	def taxa_aceitacao(self):
+		estados_finais = getattr(self, "F", set())
+		nomes_finais = {f[0] if isinstance(f, tuple) else f for f in estados_finais}
+		return (len(nomes_finais) / self.num_estados()) * 100
 
 	@classmethod
 	def carrega_json(cls, caminho_arquivo: str) -> "maquina_moore":

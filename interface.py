@@ -159,67 +159,13 @@ class AppModelosComputacao:
             return
 
         # 1. Número de estados
-        qtd_estados = len(modelo.Q)
+        qtd_estados = modelo.num_estados()
 
         # 2. Fator de ramificação (máximo de transições saindo de um mesmo estado)
-        fator_max = 0
-        if tipo == "automato_finito":
-            for q, trans in modelo.delta.items():
-                count = 0
-                for simbolo, destinos in trans.items():
-                    if modelo.deterministico:
-                        count += 1
-                    else:
-                        count += len(destinos) if isinstance(destinos, (list, set)) else 1
-                fator_max = max(fator_max, count)
-        elif tipo == "automato_pilha":
-            for q, trans_entrada in modelo.delta.items():
-                count = 0
-                for sigma, trans_pilha in trans_entrada.items():
-                    for topo, destinos in trans_pilha.items():
-                        count += len(destinos)
-                fator_max = max(fator_max, count)
-        elif tipo in ["maquina_mealy", "maquina_moore"]:
-            for q, trans in modelo.delta.items():
-                fator_max = max(fator_max, len(trans))
-        elif tipo == "maquina_turing":
-            def conta_destinos(sub_dict, nivel):
-                if nivel == modelo.num_fitas:
-                    return len(sub_dict) if isinstance(sub_dict, (list, set)) else 1
-                total = 0
-                if isinstance(sub_dict, dict):
-                    for k, v in sub_dict.items():
-                        total += conta_destinos(v, nivel + 1)
-                return total
-            for q, trans in modelo.delta.items():
-                fator_max = max(fator_max, conta_destinos(trans, 0))
+        fator_max = modelo.fator_ramificacao()
 
         # 3. Taxa de aceitação
-        taxa_aceitacao = 0.0
-        if tipo in ["automato_finito", "automato_pilha", "maquina_mealy", "maquina_moore"]:
-            estados_finais = getattr(modelo, "F", set())
-            nomes_finais = {f[0] if isinstance(f, tuple) else f for f in estados_finais}
-            taxa_aceitacao = (len(nomes_finais) / qtd_estados) * 100 if qtd_estados > 0 else 0.0
-        elif tipo == "maquina_turing":
-            # Número de estados que possuem transições direcionadas para 'q_aceita'
-            estados_que_levam_ao_aceite = set()
-
-            def busca_recursiva_aceite(sub_dict, nivel, estado_origem):
-                if nivel == modelo.num_fitas:
-                    destinos = sub_dict if isinstance(sub_dict, (list, set)) else [sub_dict]
-                    for dest in destinos:
-                        if isinstance(dest, (tuple, list)) and len(dest) > 0 and dest[0] == "q_aceita":
-                            estados_que_levam_ao_aceite.add(estado_origem)
-                else:
-                    if isinstance(sub_dict, dict):
-                        for k, v in sub_dict.items():
-                            busca_recursiva_aceite(v, nivel + 1, estado_origem)
-
-            for q, trans in modelo.delta.items():
-                busca_recursiva_aceite(trans, 0, q)
-
-            # Retiramos 2 de qtd_estados para desconsiderar q_aceita e q_rejeita da conta
-            taxa_aceitacao = (len(estados_que_levam_ao_aceite) / (qtd_estados - 2)) * 100 if qtd_estados > 0 else 0.0
+        taxa_aceitacao = modelo.taxa_aceitacao()
 
         nome_exibicao = os.path.basename(self.caminho_arquivo_carregado)
         self.lbl_info_arquivo.configure(text=f"Arquivo: {nome_exibicao}")

@@ -185,6 +185,24 @@ class automato_pilha:
 
 		return dot.render(nome_arquivo, cleanup=True)
 
+	def num_estados(self):
+		return len(self.Q)
+
+	def fator_ramificacao(self):
+		fator_max = 0
+		for q, trans_entrada in self.delta.items():
+			count = 0
+			for sigma, trans_pilha in trans_entrada.items():
+				for topo, destinos in trans_pilha.items():
+					count += len(destinos)
+			fator_max = max(fator_max, count)
+		return fator_max
+
+	def taxa_aceitacao(self):
+		estados_finais = getattr(self, "F", set())
+		nomes_finais = {f[0] if isinstance(f, tuple) else f for f in estados_finais}
+		return (len(nomes_finais) / self.num_estados()) * 100
+
 	@classmethod
 	def carrega_json(cls, caminho_arquivo: str) -> "automato_pilha":
 		"""

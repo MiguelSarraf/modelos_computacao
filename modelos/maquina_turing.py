@@ -191,6 +191,44 @@ class maquina_turing:
 
 		return dot.render(nome_arquivo, cleanup=True)
 
+	def num_estados(self):
+		return len(self.Q)
+
+	def fator_ramificacao(self):
+		fator_max = 0
+		def conta_destinos(sub_dict, nivel):
+			if nivel == self.num_fitas:
+				return len(sub_dict) if isinstance(sub_dict, (list, set)) else 1
+			total = 0
+			if isinstance(sub_dict, dict):
+				for k, v in sub_dict.items():
+					total += conta_destinos(v, nivel + 1)
+			return total
+		for q, trans in self.delta.items():
+			fator_max = max(fator_max, conta_destinos(trans, 0))
+		return fator_max
+
+	def taxa_aceitacao(self):
+		# Número de estados que possuem transições direcionadas para 'q_aceita'
+		estados_que_levam_ao_aceite = set()
+
+		def busca_recursiva_aceite(sub_dict, nivel, estado_origem):
+			if nivel == self.num_fitas:
+				destinos = sub_dict if isinstance(sub_dict, (list, set)) else [sub_dict]
+				for dest in destinos:
+					if isinstance(dest, (tuple, list)) and len(dest) > 0 and dest[0] == "q_aceita":
+						estados_que_levam_ao_aceite.add(estado_origem)
+			else:
+				if isinstance(sub_dict, dict):
+					for k, v in sub_dict.items():
+						busca_recursiva_aceite(v, nivel + 1, estado_origem)
+
+		for q, trans in self.delta.items():
+			busca_recursiva_aceite(trans, 0, q)
+
+		# Retiramos 2 de qtd_estados para desconsiderar q_aceita e q_rejeita da conta
+		return (len(estados_que_levam_ao_aceite) / (self.num_estados() - 2)) * 100
+
 	@classmethod
 	def carrega_json(cls, caminho_arquivo: str) -> "maquina_turing":
 		with open(caminho_arquivo, 'r', encoding='utf-8') as f:
