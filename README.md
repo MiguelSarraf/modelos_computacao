@@ -2,7 +2,7 @@
 
 Este projeto implementa simuladores para diversos modelos clássicos da Teoria da Computação, acompanhados de uma interface gráfica amigável em Tkinter para visualização e teste rápido dos modelos.
 
-## 🚀 Configuração Rápida
+## Configuração Rápida
 
 Para facilitar a configuração do ambiente e das variáveis necessárias, utilize o script de automação:
 
@@ -14,7 +14,7 @@ chmod +x install.sh
 
 ---
 
-## 📦 Descrição das Classes
+## Descrição das Classes
 
 ### 1. `automato_finito`
 Simula o comportamento de um **Autômato Finito**. Suporta:
@@ -144,7 +144,7 @@ O `delta` possui dicionários aninhados cuja profundidade equivale ao número de
 
 ---
 
-## 🧪 Como Executar os Testes
+## Como Executar os Testes
 
 Todos os cenários de testes foram isolados em uma estrutura de módulos. Para rodar um arquivo de teste específico contido na pasta de testes do projeto, execute o comando a partir da raiz do repositório:
 
@@ -158,7 +158,7 @@ python3 -m testes.soma_unaria
 
 ---
 
-## 🖥️ Como Utilizar a Interface Gráfica
+##  Como Utilizar a Interface Gráfica
 
 Para iniciar a aplicação visual do projeto, você pode executar o comando principal ou utilizar o alias configurado pelo instalador:
 
@@ -179,7 +179,7 @@ modecomp
 
 ---
 
-## 🤖 Nota de Geração por IA
+## Nota de Geração por IA
 
 O código e a estrutura lógica deste repositório foram gerados assistidos por Inteligência Artificial (utilizando o modelo de linguagem **Gemini Pro (versão 1.5)** da Google), passando posteriormente por um processo rigoroso de **revisão e validação manual** para garantia de integridade, robustez matemática e consistência das regras de transição.
 
