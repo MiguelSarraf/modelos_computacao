@@ -25,6 +25,10 @@ class AppModelosComputacao:
         self.caminho_arquivo_carregado = ""
         self.ultimo_log_caminho = "log_execucao_temp.csv"
 
+        self.fonte_grande = ("Arial", 14, "bold")
+        self.fonte_pequena = ("Arial", 12)
+        self.fonte_entrada = ("Courier", 12)
+
         self._criar_layout()
         self._configurar_icone_janela()
 
@@ -37,7 +41,7 @@ class AppModelosComputacao:
         self.frame_esquerdo = ttk.LabelFrame(self.main_pane, text="Configuração", padding=10)
         self.main_pane.add(self.frame_esquerdo, weight=1)
 
-        ttk.Label(self.frame_esquerdo, text="Selecione o tipo de modelo:", font=("Arial", 10, "bold")).pack(anchor=tk.W, pady=(0, 5))
+        ttk.Label(self.frame_esquerdo, text="Selecione o tipo de modelo:", font=self.fonte_grande).pack(anchor=tk.W, pady=(0, 5))
 
         modelos = [
             ("Autômato Finito (AFD/AFND)", "automato_finito"),
@@ -74,25 +78,25 @@ class AppModelosComputacao:
         self.frame_info = ttk.LabelFrame(self.frame_esquerdo, text="Informações do Modelo Carregado", padding=10)
         self.frame_info.pack(fill=tk.BOTH, expand=True, pady=(5, 0))
 
-        self.lbl_info_arquivo = ttk.Label(self.frame_info, text="Arquivo: Nenhum", font=("Arial", 9))
+        self.lbl_info_arquivo = ttk.Label(self.frame_info, text="Arquivo: Nenhum", font=self.fonte_pequena)
         self.lbl_info_arquivo.pack(anchor=tk.W, pady=2)
 
-        self.lbl_info_estados = ttk.Label(self.frame_info, text="Número de Estados: -", font=("Arial", 9))
+        self.lbl_info_estados = ttk.Label(self.frame_info, text="Número de Estados: -", font=self.fonte_pequena)
         self.lbl_info_estados.pack(anchor=tk.W, pady=2)
 
-        self.lbl_info_ramificacao = ttk.Label(self.frame_info, text="Fator de Ramificação: -", font=("Arial", 9))
+        self.lbl_info_ramificacao = ttk.Label(self.frame_info, text="Fator de Ramificação: -", font=self.fonte_pequena)
         self.lbl_info_ramificacao.pack(anchor=tk.W, pady=2)
 
-        self.lbl_info_aceitacao = ttk.Label(self.frame_info, text="Taxa de Aceitação: -", font=("Arial", 9))
+        self.lbl_info_aceitacao = ttk.Label(self.frame_info, text="Taxa de Aceitação: -", font=self.fonte_pequena)
         self.lbl_info_aceitacao.pack(anchor=tk.W, pady=2)
 
         # --- LADO DIREITO: APLICAÇÃO ---
         self.frame_direito = ttk.LabelFrame(self.main_pane, text="Execução", padding=10)
         self.main_pane.add(self.frame_direito, weight=1)
 
-        ttk.Label(self.frame_direito, text="Entrada manual:", font=("Arial", 10, "bold")).pack(anchor=tk.W, pady=(0, 5))
+        ttk.Label(self.frame_direito, text="Entrada manual:", font=self.fonte_grande).pack(anchor=tk.W, pady=(0, 5))
 
-        self.txt_entrada = ttk.Entry(self.frame_direito, font=("Courier", 12))
+        self.txt_entrada = ttk.Entry(self.frame_direito, font=self.fonte_entrada)
         self.txt_entrada.pack(fill=tk.X, pady=(0, 10))
         self.txt_entrada.insert(0, "")
 
@@ -124,10 +128,10 @@ class AppModelosComputacao:
         self.btn_fechar.pack(side=tk.RIGHT, padx=5, pady=5)
 
     def _obter_caminho_logo(self):
-        caminhos_logo = ["logo.png", "logo.jpg", "logo_computacao.png"]
-        for caminho in caminhos_logo:
-            if os.path.exists(caminho):
-                return caminho
+        caminho = os.path.join(os.environ.get("MODECOMP_PATH"), "logo.png")
+        if os.path.exists(caminho):
+            return caminho
+        print(f"Não encontrei o logo em {caminho}")
         return None
 
     def _configurar_icone_janela(self):
@@ -197,8 +201,25 @@ class AppModelosComputacao:
             nomes_finais = {f[0] if isinstance(f, tuple) else f for f in estados_finais}
             taxa_aceitacao = (len(nomes_finais) / qtd_estados) * 100 if qtd_estados > 0 else 0.0
         elif tipo == "maquina_turing":
-            estados_aceitam = 1 if "q_aceita" in modelo.Q else 0
-            taxa_aceitacao = (estados_aceitam / qtd_estados) * 100 if qtd_estados > 0 else 0.0
+            # Número de estados que possuem transições direcionadas para 'q_aceita'
+            estados_que_levam_ao_aceite = set()
+
+            def busca_recursiva_aceite(sub_dict, nivel, estado_origem):
+                if nivel == modelo.num_fitas:
+                    destinos = sub_dict if isinstance(sub_dict, (list, set)) else [sub_dict]
+                    for dest in destinos:
+                        if isinstance(dest, (tuple, list)) and len(dest) > 0 and dest[0] == "q_aceita":
+                            estados_que_levam_ao_aceite.add(estado_origem)
+                else:
+                    if isinstance(sub_dict, dict):
+                        for k, v in sub_dict.items():
+                            busca_recursiva_aceite(v, nivel + 1, estado_origem)
+
+            for q, trans in modelo.delta.items():
+                busca_recursiva_aceite(trans, 0, q)
+
+            # Retiramos 2 de qtd_estados para desconsiderar q_aceita e q_rejeita da conta
+            taxa_aceitacao = (len(estados_que_levam_ao_aceite) / (qtd_estados - 2)) * 100 if qtd_estados > 0 else 0.0
 
         nome_exibicao = os.path.basename(self.caminho_arquivo_carregado)
         self.lbl_info_arquivo.configure(text=f"Arquivo: {nome_exibicao}")
