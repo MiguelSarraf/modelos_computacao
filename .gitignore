@@ -1,0 +1,6 @@
+*/__pycache__/*
+__pycache__/*
+*.log
+*.png
+diagrama_temp*
+log_execucao_temp*
