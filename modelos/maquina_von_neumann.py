@@ -133,7 +133,7 @@ class maquina_von_neumann:
         instrucoes_executadas = 0
         executando = True
         historico_ciclos = []
-            
+
         if log is not None:
             historico_ciclos.append({
                 "Ciclo": instrucoes_executadas,
@@ -152,7 +152,7 @@ class maquina_von_neumann:
             self.etapa_memoria()
             executando = self.operacao()
             instrucoes_executadas += 1
-            
+
             if log is not None:
                 historico_ciclos.append({
                     "Ciclo": instrucoes_executadas,
@@ -172,23 +172,41 @@ class maquina_von_neumann:
                 for r in historico_ciclos:
                     escritor.writerow(r)
 
-    def exportar_memoria_csv(self, caminho_arquivo: str) -> None:
-        # Exporta a memória (0x000 a 0xFFF) formatada em uma matriz de 16 colunas
-        cabecalho = ["Linha"] + [f"0x{col:X}" for col in range(16)]
-        
-        with open(caminho_arquivo, mode="w", encoding="utf-8", newline="") as f:
-            escritor = csv.writer(f)
-            escritor.writerow(cabecalho)
-            
-            # Linhas vão de 0x00 a 0xFF
-            for linha in range(256):
-                nome_linha = f"0x{linha:02X}"
-                linha_dados = [nome_linha]
-                for col in range(16):
-                    endereco = (linha << 4) | col
-                    valor = self.memoria.get(endereco, 0x0)
-                    linha_dados.append(f"0x{valor:02X}")
-                escritor.writerow(linha_dados)
+    def exportar_memoria(self, caminho_arquivo: str, tipo: str = "csv", inicio: int = 0x000, fim: int = 0xFFF) -> None:
+        # Garante que os limites estejam dentro da faixa da memória
+        inicio = max(0, min(inicio, 0xFFF))
+        fim = max(0, min(fim, 0xFFF))
+
+        assert inicio <= fim, "O início deve ser menor ou igual ao fim."
+
+        if tipo == "json":
+            copia_memoria = {
+                f"0x{end:3X}": f"0x{self.memoria[end]:02X}"
+                for end in range(inicio, fim + 1)
+            }
+            with open(caminho_arquivo, mode="w", encoding="utf-8") as f:
+                json.dump(copia_memoria, f, indent=4)
+        else:
+            # Formato CSV com representação matricial de 16 colunas
+            cabecalho = ["Linha"] + [f"0x{col:X}" for col in range(16)]
+            with open(caminho_arquivo, mode="w", encoding="utf-8", newline="") as f:
+                escritor = csv.writer(f)
+                escritor.writerow(cabecalho)
+                
+                primeira_linha = inicio >> 4
+                ultima_linha = fim >> 4
+                
+                for linha in range(primeira_linha, ultima_linha + 1):
+                    nome_linha = f"0x{linha:02X}"
+                    linha_dados = [nome_linha]
+                    for col in range(16):
+                        endereco = (linha << 4) | col
+                        if inicio <= endereco <= fim:
+                            valor = self.memoria.get(endereco, 0x0)
+                            linha_dados.append(f"0x{valor:02X}")
+                        else:
+                            linha_dados.append("")
+                    escritor.writerow(linha_dados)
 
     def num_estados(self) -> None:
         return None
