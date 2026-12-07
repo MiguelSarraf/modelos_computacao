@@ -1,15 +1,94 @@
-from typing import Dict, Optional
+from typing import Dict, Optional, Union, List
 import json
 import csv
+import sys
+import time
+
+from .utils import bip
+
+class DispositivoEntrada:
+    def __init__(self, tipo: str, caminho_arquivo: Optional[str] = None) -> None:
+        # tipo: "teclado" ou "arquivo"
+        assert tipo != "arquivo" or caminho_arquivo is not None, "Arquivos devem ter caminhos"
+        self.tipo = tipo
+        self.caminho_arquivo = caminho_arquivo
+        self.buffer_teclado = ""
+        self.ponteiro_arquivo = 0
+
+    def ler_2bytes(self) -> int:
+        caracteres = ""
+        if self.tipo == "teclado":
+            while len(self.buffer_teclado) < 2:
+                nova_entrada = input("Entrada MVN (Teclado): ")
+                self.buffer_teclado += nova_entrada + "\n"
+            caracteres = self.buffer_teclado[:2]
+            self.buffer_teclado = self.buffer_teclado[2:]
+        elif self.tipo == "arquivo" and self.caminho_arquivo:
+            try:
+                with open(self.caminho_arquivo, "rb") as f:
+                    conteudo = f.read()
+                caracteres = conteudo[self.ponteiro_arquivo : self.ponteiro_arquivo + 2]
+                self.ponteiro_arquivo += len(caracteres)
+            except Exception as e:
+                print(f"Erro ao ler arquivo de dispositivo: {e}")
+
+        caracteres = caracteres.ljust(2, b"\x00")
+        byte1 = caracteres[0] & 0xFF
+        byte2 = caracteres[1] & 0xFF
+        return (byte1 << 8) | byte2
+
+
+class DispositivoSaida:
+    def __init__(self, tipo: str, caminho_arquivo: Optional[str] = None, tempo_execucao: Optional[str] = None) -> None:
+        # tipo: "tela", "arquivo" ou "som"
+        assert tipo != "arquivo" or caminho_arquivo is not None, "Arquivos devem ter caminhos"
+        assert tipo != "som" or tempo_execucao is not None, "Sons devem ter tempos de execução"
+        self.tipo = tipo
+        self.caminho_arquivo = caminho_arquivo
+        self.tempo_execucao = float(tempo_execucao)
+
+    def escrever(self, valor_ac: int) -> None:
+        byte1 = (valor_ac >> 8) & 0xFF
+        byte2 = valor_ac & 0xFF
+
+        caracteres = ""
+        if byte1 != 0:
+            caracteres += chr(byte1)
+        if byte2 != 0:
+            caracteres += chr(byte2)
+
+        if self.tipo == "tela":
+            sys.stdout.write(caracteres)
+            sys.stdout.flush()
+        elif self.tipo == "arquivo" and self.caminho_arquivo:
+            try:
+                with open(self.caminho_arquivo, "a", encoding="utf-8") as f:
+                    f.write(caracteres)
+            except Exception as e:
+                print(f"Erro ao gravar no dispositivo de arquivo: {e}")
+        elif self.tipo == "som":
+            try:
+                bip(valor_ac, self.tempo_execucao)
+                time.sleep(self.tempo_execucao)
+            except Exception as e:
+                print(f"Erro ao reproduzir áudio (bip): {e}")
+
 
 class maquina_von_neumann:
-    def __init__(self, memoria: Dict[int, int], profundidade_maxima: int = 1000) -> None:
+    def __init__(
+        self, 
+        memoria: Dict[int, int],
+        profundidade_maxima: int = 1000,
+        dispositivos: Optional[Dict[int, Union[DispositivoEntrada, DispositivoSaida]]] = None
+    ) -> None:
         self.profundidade_maxima = profundidade_maxima
         # Inicializa a memória com 0x0 para posições não fornecidas (limite 0xFFF)
         self.memoria = {indice: 0x0 for indice in range(0xFFF + 1)}
         for endereco, valor in memoria.items():
             if 0 <= endereco <= 0xFFF:
                 self.memoria[endereco] = valor
+
+        self.dispositivos = dispositivos if dispositivos is not None else {}
 
         # Registradores inicializados com 0
         self.CI = 0  # Contador de Instruções
@@ -124,8 +203,20 @@ class maquina_von_neumann:
         elif self.CO == 0x8:
             self.AC = self.DM
         elif self.CO == 0xC:
-            return False # Para a execução
-        elif self.CO in (0xD, 0xE, 0xF):
+            return False
+        elif self.CO == 0xD:
+            dispositivo = self.dispositivos.get(self.OO)
+            if isinstance(dispositivo, DispositivoEntrada):
+                self.AC = dispositivo.ler_2bytes()
+            else:
+                raise ValueError(f"Dispositivo de entrada com ID {self.OO} não configurado.")
+        elif self.CO == 0xE:
+            dispositivo = self.dispositivos.get(self.OO)
+            if isinstance(dispositivo, DispositivoSaida):
+                dispositivo.escrever(self.AC)
+            else:
+                raise ValueError(f"Dispositivo de saída com ID {self.OO} não configurado.")
+        elif self.CO == 0xF:
             raise NotImplementedError(f"Instrução {hex(self.CO)} não implementada ainda.")
         return True
 
@@ -192,10 +283,10 @@ class maquina_von_neumann:
             with open(caminho_arquivo, mode="w", encoding="utf-8", newline="") as f:
                 escritor = csv.writer(f)
                 escritor.writerow(cabecalho)
-                
+
                 primeira_linha = inicio >> 4
                 ultima_linha = fim >> 4
-                
+
                 for linha in range(primeira_linha, ultima_linha + 1):
                     nome_linha = f"0x{linha:02X}"
                     linha_dados = [nome_linha]
@@ -239,4 +330,24 @@ class maquina_von_neumann:
             memoria_convertida[endereco] = byte1
             memoria_convertida[(endereco + 1) & 0xFFF] = byte2
 
-        return cls(memoria_convertida, profundidade_maxima)
+        # Carregamento dinâmico de dispositivos de E/S do JSON
+        dados_dispositivos = dados.get("dispositivos", {})
+        dispositivos_mapeados = {}
+        
+        for str_id, config in dados_dispositivos.items():
+            id_dispositivo = int(str_id)
+            funcao = config.get("funcao")
+            tipo = config.get("tipo")
+            caminho = config.get("caminho")
+            tempo_execucao = config.get("tempo", 0.2)
+            
+            if funcao == "entrada":
+                dispositivos_mapeados[id_dispositivo] = DispositivoEntrada(tipo=tipo, caminho_arquivo=caminho)
+            elif funcao == "saida":
+                dispositivos_mapeados[id_dispositivo] = DispositivoSaida(tipo=tipo, caminho_arquivo=caminho, tempo_execucao=tempo_execucao)
+
+        return cls(
+            memoria=memoria_convertida, 
+            profundidade_maxima=profundidade_maxima,
+            dispositivos=dispositivos_mapeados
+        )

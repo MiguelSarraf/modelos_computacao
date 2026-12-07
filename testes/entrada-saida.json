@@ -1,0 +1,22 @@
+{
+	"profundidade_maxima":100,
+	"memoria":{
+		"0000": "D000",
+		"0002": "1008",
+		"0004": "E001",
+		"0006": "0000",
+		"0008": "C000"
+	},
+	"dispositivos":{
+		"0": {
+			"funcao": "entrada",
+			"tipo": "arquivo",
+			"caminho": "testes/sinfonia.txt"
+		},
+		"1": {
+			"funcao": "saida",
+			"tipo": "som",
+			"tempo": "0.25"
+		}
+	}
+}
