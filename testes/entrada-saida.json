@@ -1,5 +1,5 @@
 {
-	"profundidade_maxima":100,
+	"profundidade_maxima":1000,
 	"memoria":{
 		"0000": "D000",
 		"0002": "1008",

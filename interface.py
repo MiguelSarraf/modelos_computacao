@@ -11,6 +11,7 @@ from modelos.automato_finito import automato_finito
 from modelos.automato_pilha import automato_pilha
 from modelos.maquina_mealy_moore import maquina_mealy, maquina_moore
 from modelos.maquina_turing import maquina_turing
+from modelos.maquina_von_neumann import maquina_von_neumann
 
 class AppModelosComputacao:
     def __init__(self, root):
@@ -48,7 +49,8 @@ class AppModelosComputacao:
             ("Autômato com Pilha (APND)", "automato_pilha"),
             ("Máquina de Mealy", "maquina_mealy"),
             ("Máquina de Moore", "maquina_moore"),
-            ("Máquina de Turing", "maquina_turing")
+            ("Máquina de Turing", "maquina_turing"),
+            ("Máquina de Von Neumann (MVN)", "maquina_von_neumann")
         ]
 
         for texto, valor in modelos:
@@ -94,7 +96,8 @@ class AppModelosComputacao:
         self.frame_direito = ttk.LabelFrame(self.main_pane, text="Execução", padding=10)
         self.main_pane.add(self.frame_direito, weight=1)
 
-        ttk.Label(self.frame_direito, text="Entrada manual:", font=self.fonte_grande).pack(anchor=tk.W, pady=(0, 5))
+        self.lbl_entrada_titulo = ttk.Label(self.frame_direito, text="Entrada manual:", font=self.fonte_grande)
+        self.lbl_entrada_titulo.pack(anchor=tk.W, pady=(0, 5))
 
         self.txt_entrada = ttk.Entry(self.frame_direito, font=self.fonte_entrada)
         self.txt_entrada.pack(fill=tk.X, pady=(0, 10))
@@ -150,28 +153,44 @@ class AppModelosComputacao:
         tipo = self.tipo_modelo_selecionado.get()
         if tipo == "automato_finito":
             self.chk_deterministico.configure(state=tk.NORMAL)
+            self.txt_entrada.configure(state=tk.NORMAL)
+            self.lbl_entrada_titulo.configure(text="Entrada manual:")
+            self.btn_desenhar.configure(state=tk.NORMAL if self.modelo_carregado else tk.DISABLED)
+        elif tipo == "maquina_von_neumann":
+            self.chk_deterministico.configure(state=tk.DISABLED)
+            self.txt_entrada.delete(0, tk.END)
+            self.txt_entrada.configure(state=tk.DISABLED)
+            self.lbl_entrada_titulo.configure(text="Entrada manual:")
+            self.btn_desenhar.configure(state=tk.DISABLED)
         else:
             self.chk_deterministico.configure(state=tk.DISABLED)
+            self.txt_entrada.configure(state=tk.NORMAL)
+            self.lbl_entrada_titulo.configure(text="Entrada manual:")
+            self.btn_desenhar.configure(state=tk.NORMAL if self.modelo_carregado else tk.DISABLED)
 
     def _calcular_metricas(self, tipo):
         modelo = self.modelo_carregado
         if not modelo:
             return
 
-        # 1. Número de estados
-        qtd_estados = modelo.num_estados()
-
-        # 2. Fator de ramificação (máximo de transições saindo de um mesmo estado)
-        fator_max = modelo.fator_ramificacao()
-
-        # 3. Taxa de aceitação
-        taxa_aceitacao = modelo.taxa_aceitacao()
-
         nome_exibicao = os.path.basename(self.caminho_arquivo_carregado)
         self.lbl_info_arquivo.configure(text=f"Arquivo: {nome_exibicao}")
-        self.lbl_info_estados.configure(text=f"Número de Estados: {qtd_estados}")
-        self.lbl_info_ramificacao.configure(text=f"Fator de Ramificação: {fator_max}")
-        self.lbl_info_aceitacao.configure(text=f"Taxa de Aceitação: {taxa_aceitacao:.1f}%")
+
+        if tipo == "maquina_von_neumann":
+            self.lbl_info_estados.configure(text="Número de Estados: -")
+            self.lbl_info_ramificacao.configure(text="Fator de Ramificação: -")
+            self.lbl_info_aceitacao.configure(text="Taxa de Aceitação: -")
+        else:
+            qtd_estados = modelo.num_estados()
+            fator_max = modelo.fator_ramificacao()
+            taxa_aceitacao = modelo.taxa_aceitacao()
+
+            self.lbl_info_estados.configure(text=f"Número de Estados: {qtd_estados}")
+            self.lbl_info_ramificacao.configure(text=f"Fator de Ramificação: {fator_max}")
+            if taxa_aceitacao is not None:
+                self.lbl_info_aceitacao.configure(text=f"Taxa de Aceitação: {taxa_aceitacao:.1f}%")
+            else:
+                self.lbl_info_aceitacao.configure(text="Taxa de Aceitação: -")
 
     def _carregar_arquivo_json(self):
         tipo = self.tipo_modelo_selecionado.get()
@@ -195,11 +214,16 @@ class AppModelosComputacao:
                 self.modelo_carregado = maquina_moore.carrega_json(caminho)
             elif tipo == "maquina_turing":
                 self.modelo_carregado = maquina_turing.carrega_json(caminho)
+            elif tipo == "maquina_von_neumann":
+                self.modelo_carregado = maquina_von_neumann.carrega_json(caminho)
 
             self.caminho_arquivo_carregado = caminho
             self._calcular_metricas(tipo)
             self.btn_processar.configure(state=tk.NORMAL)
-            self.btn_desenhar.configure(state=tk.NORMAL)
+            if tipo == "maquina_von_neumann":
+                self.btn_desenhar.configure(state=tk.DISABLED)
+            else:
+                self.btn_desenhar.configure(state=tk.NORMAL)
             messagebox.showinfo("Sucesso", "Modelo carregado com sucesso!")
         except Exception as e:
             messagebox.showerror("Erro ao Carregar", f"Não foi possível instanciar o modelo:\n{str(e)}")
@@ -250,12 +274,125 @@ class AppModelosComputacao:
         btn_fechar = ttk.Button(btn_frame, text="OK", command=popup_res.destroy)
         btn_fechar.pack(side=tk.RIGHT, padx=(10, 50), expand=True, fill=tk.X)
 
+    def _mostrar_popup_mvn(self):
+        popup_mvn = tk.Toplevel(self.root)
+        popup_mvn.title("Painel de Controle MVN")
+        popup_mvn.geometry("540x500")
+        popup_mvn.resizable(True, True)
+
+        logo_encontrado = self._obter_caminho_logo()
+        if logo_encontrado and hasattr(self, "app_icon"):
+            try:
+                popup_mvn.iconphoto(False, self.app_icon)
+            except Exception:
+                pass
+
+        lbl_titulo = ttk.Label(popup_mvn, text="Máquina de Von Neumann Executada!", font=self.fonte_grande)
+        lbl_titulo.pack(pady=10)
+
+        # --- SEÇÃO EXPORTAÇÃO DE MEMÓRIA ---
+        frame_mem = ttk.LabelFrame(popup_mvn, text="Exportação de Bloco de Memória", padding=10)
+        frame_mem.pack(fill=tk.X, padx=15, pady=10)
+
+        frame_limites = ttk.Frame(frame_mem)
+        frame_limites.pack(fill=tk.X, pady=5)
+
+        ttk.Label(frame_limites, text="Início (Decimal ou Hex): ").pack(side=tk.LEFT)
+        ent_inicio = ttk.Entry(frame_limites, width=10)
+        ent_inicio.pack(side=tk.LEFT, padx=5)
+        ent_inicio.insert(0, "0x000")
+
+        ttk.Label(frame_limites, text="Fim (Decimal ou Hex): ").pack(side=tk.LEFT, padx=(10, 0))
+        ent_fim = ttk.Entry(frame_limites, width=10)
+        ent_fim.pack(side=tk.LEFT, padx=5)
+        ent_fim.insert(0, "0xFFF")
+
+        def exportar_mem(tipo):
+            try:
+                str_ini = ent_inicio.get().strip()
+                str_fim = ent_fim.get().strip()
+
+                inicio = int(str_ini, 16) if str_ini.lower().startswith("0x") else int(str_ini)
+                fim = int(str_fim, 16) if str_fim.lower().startswith("0x") else int(str_fim)
+            except ValueError:
+                messagebox.showerror("Erro", "Limites de memória inválidos. Use formato decimal ou hexadecimal (ex: 0xFFF)")
+                return
+
+            extensao = ".json" if tipo == "json" else ".csv"
+            destino = filedialog.asksaveasfilename(
+                defaultextension=extensao,
+                filetypes=[(f"Arquivo {tipo.upper()}", f"*{extensao}")],
+                title=f"Exportar Memória como {tipo.upper()}"
+            )
+            if destino:
+                try:
+                    self.modelo_carregado.exportar_memoria(destino, tipo=tipo, inicio=inicio, fim=fim)
+                    messagebox.showinfo("Sucesso", f"Memória exportada para {os.path.basename(destino)} com sucesso!")
+                except Exception as ex:
+                    messagebox.showerror("Erro", f"Erro ao exportar memória: {str(ex)}")
+
+        frame_botoes_mem = ttk.Frame(frame_mem)
+        frame_botoes_mem.pack(fill=tk.X, pady=5)
+
+        btn_mem_csv = ttk.Button(frame_botoes_mem, text="Exportar Bloco como CSV", command=lambda: exportar_mem("csv"))
+        btn_mem_csv.pack(side=tk.LEFT, padx=5, expand=True, fill=tk.X)
+
+        btn_mem_json = ttk.Button(frame_botoes_mem, text="Exportar Bloco como JSON", command=lambda: exportar_mem("json"))
+        btn_mem_json.pack(side=tk.RIGHT, padx=5, expand=True, fill=tk.X)
+
+        # --- SEÇÃO DE ÚLTIMOS PASSOS (LOG) ---
+        frame_log = ttk.LabelFrame(popup_mvn, text="Últimos Passos e Log de Execução", padding=10)
+        frame_log.pack(fill=tk.BOTH, expand=True, padx=15, pady=10)
+
+        text_preview = tk.Text(frame_log, height=8, font=("Courier", 10))
+        text_preview.pack(fill=tk.BOTH, expand=True, pady=5)
+
+        if os.path.exists(self.ultimo_log_caminho):
+            try:
+                linhas_mostrar = []
+                with open(self.ultimo_log_caminho, "r", encoding="utf-8") as f:
+                    leitor = csv.reader(f)
+                    cabecalho = next(leitor, None)
+                    if cabecalho:
+                        linhas_mostrar.append(" | ".join(cabecalho))
+                        linhas_mostrar.append("-" * 50)
+                    for r in list(leitor)[-8:]:
+                        linhas_mostrar.append(" | ".join(r))
+                text_preview.insert(tk.END, "\n".join(linhas_mostrar))
+            except Exception as ex:
+                text_preview.insert(tk.END, f"Não foi possível carregar pré-visualização: {ex}")
+        else:
+            text_preview.insert(tk.END, "Nenhum log gerado.")
+
+        text_preview.configure(state=tk.DISABLED)
+
+        def baixar_log_mvn():
+            destino_log = filedialog.asksaveasfilename(
+                defaultextension=".csv",
+                filetypes=[("Arquivo CSV", "*.csv")],
+                title="Salvar Log de Execução da MVN"
+            )
+            if destino_log:
+                try:
+                    if os.path.exists(self.ultimo_log_caminho):
+                        os.replace(self.ultimo_log_caminho, destino_log)
+                        messagebox.showinfo("Salvo", "Log exportado com sucesso!")
+                    else:
+                        messagebox.showwarning("Aviso", "Nenhum log disponível para exportar.")
+                except Exception as ex:
+                    messagebox.showerror("Erro", f"Erro ao salvar log: {str(ex)}")
+
+        btn_salvar_log = ttk.Button(frame_log, text="Exportar Log de Ciclos Completo (.csv)", command=baixar_log_mvn)
+        btn_salvar_log.pack(fill=tk.X, pady=5)
+
+        btn_fechar = ttk.Button(popup_mvn, text="Fechar Painel", command=popup_mvn.destroy)
+        btn_fechar.pack(pady=10)
+
     def _processar_entrada(self):
         if not self.modelo_carregado:
             messagebox.showwarning("Aviso", "Nenhum modelo carregado.")
             return
 
-        entrada = self.txt_entrada.get()
         tipo = self.tipo_modelo_selecionado.get()
         caminho_log = self.ultimo_log_caminho
 
@@ -266,6 +403,12 @@ class AppModelosComputacao:
                 pass
 
         try:
+            if tipo == "maquina_von_neumann":
+                self.modelo_carregado.processa(log=caminho_log)
+                self._mostrar_popup_mvn()
+                return
+
+            entrada = self.txt_entrada.get()
             resultado = self.modelo_carregado.processa(entrada, log=caminho_log)
 
             if tipo in ["automato_finito", "automato_pilha"]:
@@ -288,7 +431,7 @@ class AppModelosComputacao:
                     messagebox.showwarning("Resultado", f"A entrada '{entrada}' foi REJEITADA!")
 
         except Exception as e:
-            messagebox.showerror("Erro no Processamento", f"Ocorreu um erro ao processar a palavra:\n{str(e)}")
+            messagebox.showerror("Erro no Processamento", f"Ocorreu um erro ao processar:\n{str(e)}")
 
     def _desenhar_diagrama(self):
         if not self.modelo_carregado:
@@ -301,7 +444,7 @@ class AppModelosComputacao:
             # Criar popup para visualização
             popup = tk.Toplevel(self.root)
             popup.title("Visualização do Diagrama")
-            
+
             # Tenta aplicar também o ícone para o pop-up do diagrama
             if hasattr(self, "app_icon"):
                 try:
@@ -336,7 +479,6 @@ class AppModelosComputacao:
         except Exception as e:
             messagebox.showerror("Erro ao Gerar Imagem", f"Não foi possível renderizar o diagrama:\n{str(e)}")
 
-# Para executar localmente, remova os comentários abaixo:
 if __name__ == "__main__":
     root = tk.Tk()
     app = AppModelosComputacao(root)
