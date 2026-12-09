@@ -217,7 +217,17 @@ class maquina_von_neumann:
             else:
                 raise ValueError(f"Dispositivo de saída com ID {self.OO} não configurado.")
         elif self.CO == 0xF:
-            raise NotImplementedError(f"Instrução {hex(self.CO)} não implementada ainda.")
+            if self.OO == 0x00E:
+                erros = {
+                    0x0: "DivisaoPorZero",
+                    0x1: "ProcessoTravado",
+                    0x2: "ParametroInvalido"
+                }
+                erro_msg = erros.get(self.AC, "ErroDesconhecido")
+                print(f"[ERRO SO] Parada da máquina por erro detectado: {erro_msg}")
+                raise RuntimeError(erro_msg)
+            else:
+                raise NotImplementedError(f"Função especial {hex(self.OO)} não implementada.")
         return True
 
     def processa(self, log: Optional[str] = None) -> None:
@@ -237,24 +247,35 @@ class maquina_von_neumann:
                 "AC": f"{self.AC:04X}"
             })
 
-        while executando and instrucoes_executadas < self.profundidade_maxima:
-            # Captura o estado dos registradores antes do ciclo se iniciar
-            self.aquisicao()
-            self.etapa_memoria()
-            executando = self.operacao()
-            instrucoes_executadas += 1
+        try:
+            while executando and instrucoes_executadas < self.profundidade_maxima:
+                # Captura o estado dos registradores antes do ciclo se iniciar
+                self.aquisicao()
+                self.etapa_memoria()
+                executando = self.operacao()
+                instrucoes_executadas += 1
 
-            if log is not None:
-                historico_ciclos.append({
-                    "Ciclo": instrucoes_executadas,
-                    "CI": f"{self.CI:04X}",
-                    "EM": f"{self.EM:04X}",
-                    "DM": f"{self.DM:04X}",
-                    "RI": f"{self.RI:04X}",
-                    "CO": f"{self.CO:04X}",
-                    "OO": f"{self.OO:04X}",
-                    "AC": f"{self.AC:04X}"
-                })
+                if log is not None:
+                    historico_ciclos.append({
+                        "Ciclo": instrucoes_executadas,
+                        "CI": f"{self.CI:04X}",
+                        "EM": f"{self.EM:04X}",
+                        "DM": f"{self.DM:04X}",
+                        "RI": f"{self.RI:04X}",
+                        "CO": f"{self.CO:04X}",
+                        "OO": f"{self.OO:04X}",
+                        "AC": f"{self.AC:04X}"
+                    })
+        except Exception as erro_msg:
+            # Garante a gravação do log mesmo em caso de erro fatal/chamada de sistema de erro
+            if log is not None and historico_ciclos:
+                with open(log, mode="w", encoding="utf-8", newline="") as f:
+                    escritor = csv.DictWriter(f, fieldnames=["Ciclo", "CI", "EM", "DM", "RI", "CO", "OO", "AC"])
+                    escritor.writeheader()
+                    for r in historico_ciclos:
+                        escritor.writerow(r)
+                    f.write(f"[ERRO SO] Parada da máquina por erro detectado: {erro_msg}")
+            raise erro_msg
 
         if log is not None and historico_ciclos:
             with open(log, mode="w", encoding="utf-8", newline="") as f:
@@ -277,7 +298,7 @@ class maquina_von_neumann:
             }
             with open(caminho_arquivo, mode="w", encoding="utf-8") as f:
                 json.dump(copia_memoria, f, indent=4)
-        else:
+        else: 
             # Formato CSV com representação matricial de 16 colunas
             cabecalho = ["Linha"] + [f"0x{col:X}" for col in range(16)]
             with open(caminho_arquivo, mode="w", encoding="utf-8", newline="") as f:
@@ -333,21 +354,21 @@ class maquina_von_neumann:
         # Carregamento dinâmico de dispositivos de E/S do JSON
         dados_dispositivos = dados.get("dispositivos", {})
         dispositivos_mapeados = {}
-        
+
         for str_id, config in dados_dispositivos.items():
             id_dispositivo = int(str_id)
             funcao = config.get("funcao")
             tipo = config.get("tipo")
             caminho = config.get("caminho")
             tempo_execucao = config.get("tempo", 0.2)
-            
+
             if funcao == "entrada":
                 dispositivos_mapeados[id_dispositivo] = DispositivoEntrada(tipo=tipo, caminho_arquivo=caminho)
             elif funcao == "saida":
                 dispositivos_mapeados[id_dispositivo] = DispositivoSaida(tipo=tipo, caminho_arquivo=caminho, tempo_execucao=tempo_execucao)
 
         return cls(
-            memoria=memoria_convertida, 
+            memoria=memoria_convertida,
             profundidade_maxima=profundidade_maxima,
             dispositivos=dispositivos_mapeados
         )
