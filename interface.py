@@ -221,7 +221,7 @@ class AppModelosComputacao:
             except Exception:
                 pass
 
-        lbl = ttk.Label(popup_res, text=mensagem_texto, font=("Arial", 10), wraplength=360, justify=tk.CENTER)
+        lbl = ttk.Label(popup_res, text=mensagem_texto, font=self.fonte_pequena, wraplength=360, justify=tk.CENTER)
         lbl.pack(pady=20, padx=20)
 
         def baixar_log():
