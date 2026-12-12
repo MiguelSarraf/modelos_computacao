@@ -234,7 +234,7 @@ class AppModelosComputacao:
     def _mostrar_popup_aceitacao(self, mensagem_texto):
         popup_res = tk.Toplevel(self.root)
         popup_res.title("Status do Processamento")
-        popup_res.geometry("400x180")
+        popup_res.geometry("400x250")
         popup_res.resizable(False, False)
 
         # Tenta aplicar também o ícone para o pop-up secundário
