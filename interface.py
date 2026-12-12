@@ -281,11 +281,15 @@ class AppModelosComputacao:
                     messagebox.showwarning("Resultado", f"A entrada '{entrada}' foi REJEITADA!")
 
             elif tipo == "maquina_turing":
-                if resultado is not False:
-                    fita_str = "\n".join([f"Fita {i+1}: {conteudo}" for i, conteudo in enumerate(resultado)])
-                    self._mostrar_popup_aceitacao(f"A entrada foi ACEITA!\n\nConteúdo final das fitas:\n{fita_str}")
+                if len(resultado) == 2:
+                    resultado, fitas = resultado
+                    fita_str = "\n".join([f"Fita {i+1}: {conteudo}" for i, conteudo in enumerate(fitas)])
+                    if resultado:
+                        self._mostrar_popup_aceitacao(f"A entrada foi ACEITA!\n\nConteúdo final das fitas:\n{fita_str}")
+                    else:
+                        self._mostrar_popup_aceitacao(f"A entrada foi REJEITADA!\n\nConteúdo final das fitas:\n{fita_str}")
                 else:
-                    messagebox.showwarning("Resultado", f"A entrada '{entrada}' foi REJEITADA!")
+                    messagebox.showwarning("Resultado", f"A entrada '{entrada}' não parou para {self.modelo_carregado.profundidade_maxima} passos!")
 
         except Exception as e:
             messagebox.showerror("Erro no Processamento", f"Ocorreu um erro ao processar a palavra:\n{str(e)}")

@@ -92,7 +92,7 @@ class maquina_turing:
 		while fila:
 			q, fitas, cabecas, prof, caminho_atual = fila.popleft()
 
-			if q == "q_aceita":
+			if q in ["q_aceita", "q_rejeita"]:
 				conteudo_fitas = []
 				for fita in fitas:
 					if not fita:
@@ -106,9 +106,9 @@ class maquina_turing:
 						conteudo_fitas.append("".join(conteudo).replace(self.caracter_lambda, ""))
 				if log is not None:
 					self._escreve_log(log, caminho_atual)
-				return conteudo_fitas
+				return q=="q_aceita", conteudo_fitas
 
-			if q == "q_rejeita" or prof > limite_profundidade:
+			if prof > limite_profundidade:
 				continue
 
 			simbolos_lidos = []
