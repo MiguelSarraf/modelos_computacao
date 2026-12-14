@@ -12,6 +12,7 @@ from modelos.automato_pilha import automato_pilha
 from modelos.maquina_mealy_moore import maquina_mealy, maquina_moore
 from modelos.maquina_turing import maquina_turing
 from modelos.maquina_von_neumann import maquina_von_neumann
+from modelos.utils import executar_testes
 
 class AppModelosComputacao:
     def __init__(self, root):
@@ -25,6 +26,7 @@ class AppModelosComputacao:
         self.deterministico_var = tk.BooleanVar(value=True)
         self.caminho_arquivo_carregado = ""
         self.ultimo_log_caminho = "log_execucao_temp.csv"
+        self.ultimo_log_testes_temp = "log_testes_temp.txt"
 
         self.fonte_grande = ("Arial", 14, "bold")
         self.fonte_pequena = ("Arial", 12)
@@ -119,6 +121,15 @@ class AppModelosComputacao:
         )
         self.btn_desenhar.pack(fill=tk.X, pady=5)
 
+        # Novo Botão de Execução de Testes em Lote
+        self.btn_testar_lote = ttk.Button(
+            self.frame_direito,
+            text="Executar Testes em Lote",
+            command=self._executar_testes_lote,
+            state=tk.DISABLED
+        )
+        self.btn_testar_lote.pack(fill=tk.X, pady=5)
+
         # Container inferior para botões de controle global como Fechar no canto inferior direito
         self.frame_botoes_inferior = ttk.Frame(self.frame_direito)
         self.frame_botoes_inferior.pack(side=tk.BOTTOM, fill=tk.X, pady=(10, 0))
@@ -131,7 +142,7 @@ class AppModelosComputacao:
         self.btn_fechar.pack(side=tk.RIGHT, padx=5, pady=5)
 
     def _obter_caminho_logo(self):
-        caminho = os.path.join(os.environ.get("MODECOMP_PATH"), "logo.png")
+        caminho = os.path.join(os.environ.get("MODECOMP_PATH", "."), "logo.png")
         if os.path.exists(caminho):
             return caminho
         print(f"Não encontrei o logo em {caminho}")
@@ -142,7 +153,6 @@ class AppModelosComputacao:
         if logo_encontrado:
             try:
                 img_icone = Image.open(logo_encontrado)
-                # Redimensiona para um tamanho de ícone padrão (ex: 32x32) para evitar BadLength no X11
                 img_icone = img_icone.resize((32, 32), Image.Resampling.LANCZOS)
                 self.app_icon = ImageTk.PhotoImage(img_icone)
                 self.root.iconphoto(True, self.app_icon)
@@ -156,17 +166,20 @@ class AppModelosComputacao:
             self.txt_entrada.configure(state=tk.NORMAL)
             self.lbl_entrada_titulo.configure(text="Entrada manual:")
             self.btn_desenhar.configure(state=tk.NORMAL if self.modelo_carregado else tk.DISABLED)
+            self.btn_testar_lote.configure(state=tk.NORMAL if self.modelo_carregado else tk.DISABLED)
         elif tipo == "maquina_von_neumann":
             self.chk_deterministico.configure(state=tk.DISABLED)
             self.txt_entrada.delete(0, tk.END)
             self.txt_entrada.configure(state=tk.DISABLED)
             self.lbl_entrada_titulo.configure(text="Entrada manual:")
             self.btn_desenhar.configure(state=tk.DISABLED)
+            self.btn_testar_lote.configure(state=tk.DISABLED)
         else:
             self.chk_deterministico.configure(state=tk.DISABLED)
             self.txt_entrada.configure(state=tk.NORMAL)
             self.lbl_entrada_titulo.configure(text="Entrada manual:")
             self.btn_desenhar.configure(state=tk.NORMAL if self.modelo_carregado else tk.DISABLED)
+            self.btn_testar_lote.configure(state=tk.NORMAL if self.modelo_carregado else tk.DISABLED)
 
     def _calcular_metricas(self, tipo):
         modelo = self.modelo_carregado
@@ -222,13 +235,16 @@ class AppModelosComputacao:
             self.btn_processar.configure(state=tk.NORMAL)
             if tipo == "maquina_von_neumann":
                 self.btn_desenhar.configure(state=tk.DISABLED)
+                self.btn_testar_lote.configure(state=tk.DISABLED)
             else:
                 self.btn_desenhar.configure(state=tk.NORMAL)
+                self.btn_testar_lote.configure(state=tk.NORMAL)
             messagebox.showinfo("Sucesso", "Modelo carregado com sucesso!")
         except Exception as e:
             messagebox.showerror("Erro ao Carregar", f"Não foi possível instanciar o modelo:\n{str(e)}")
             self.btn_processar.configure(state=tk.DISABLED)
             self.btn_desenhar.configure(state=tk.DISABLED)
+            self.btn_testar_lote.configure(state=tk.DISABLED)
             self.modelo_carregado = None
 
     def _mostrar_popup_aceitacao(self, mensagem_texto):
@@ -237,7 +253,6 @@ class AppModelosComputacao:
         popup_res.geometry("400x250")
         popup_res.resizable(False, False)
 
-        # Tenta aplicar também o ícone para o pop-up secundário
         logo_encontrado = self._obter_caminho_logo()
         if logo_encontrado and hasattr(self, "app_icon"):
             try:
@@ -272,7 +287,68 @@ class AppModelosComputacao:
         btn_log.pack(side=tk.LEFT, padx=(50, 10), expand=True, fill=tk.X)
 
         btn_fechar = ttk.Button(btn_frame, text="OK", command=popup_res.destroy)
+
         btn_fechar.pack(side=tk.RIGHT, padx=(10, 50), expand=True, fill=tk.X)
+
+    def _executar_testes_lote(self):
+        if not self.modelo_carregado:
+            messagebox.showwarning("Aviso", "Carregue um modelo antes de testar.")
+            return
+        
+        caminho_teste_json = filedialog.askopenfilename(
+            title="Selecione o arquivo de testes JSON",
+            filetypes=[("Arquivos de Teste", "*.test"),("Arquivos de Teste", "*.json"), ("Todos os arquivos", "*.*")]
+        )
+        if not caminho_teste_json:
+            return
+            
+        try:
+            taxa_acerto = executar_testes(self.modelo_carregado, caminho_teste_json, self.ultimo_log_testes_temp)
+            self._mostrar_modal_resultados_testes(taxa_acerto)
+        except Exception as e:
+            messagebox.showerror("Erro nos Testes", f"Falha ao executar suíte de testes:\n{str(e)}")
+
+    def _mostrar_modal_resultados_testes(self, taxa_acerto):
+        modal = tk.Toplevel(self.root)
+        modal.title("Resultado dos Testes em Lote")
+        modal.geometry("380x200")
+        modal.resizable(False, False)
+        
+        if hasattr(self, "app_icon"):
+            try:
+                modal.iconphoto(False, self.app_icon)
+            except Exception:
+                pass
+                
+        lbl_txt = f"Os testes foram finalizados!\n\nPontuação obtida: {taxa_acerto:.2f}% de acertos."
+        lbl = ttk.Label(modal, text=lbl_txt, font=self.fonte_pequena, wraplength=340, justify=tk.CENTER)
+        lbl.pack(pady=25, padx=20)
+        
+        def salvar_log_testes():
+            destino = filedialog.asksaveasfilename(
+                defaultextension=".txt",
+                filetypes=[("Arquivo de Log", "*.txt")],
+                title="Salvar Log Detalhado dos Testes"
+            )
+            if destino:
+                try:
+                    if os.path.exists(self.ultimo_log_testes_temp):
+                        os.replace(self.ultimo_log_testes_temp, destino)
+                        messagebox.showinfo("Sucesso", "Log de testes exportado com sucesso!")
+                    else:
+                        messagebox.showwarning("Aviso", "Arquivo de log temporário não encontrado.")
+                except Exception as ex:
+                    messagebox.showerror("Erro", f"Erro ao exportar log: {str(ex)}")
+                modal.destroy()
+                
+        btn_frame = ttk.Frame(modal)
+        btn_frame.pack(fill=tk.X, side=tk.BOTTOM, pady=15)
+        
+        btn_salvar = ttk.Button(btn_frame, text="Salvar Log", command=salvar_log_testes)
+        btn_salvar.pack(side=tk.LEFT, padx=(30, 10), expand=True, fill=tk.X)
+        
+        btn_fechar = ttk.Button(btn_frame, text="Fechar", command=modal.destroy)
+        btn_fechar.pack(side=tk.RIGHT, padx=(10, 30), expand=True, fill=tk.X)
 
     def _mostrar_popup_mvn(self):
         popup_mvn = tk.Toplevel(self.root)
@@ -311,7 +387,6 @@ class AppModelosComputacao:
             try:
                 str_ini = ent_inicio.get().strip()
                 str_fim = ent_fim.get().strip()
-
                 inicio = int(str_ini, 16) if str_ini.lower().startswith("0x") else int(str_ini)
                 fim = int(str_fim, 16) if str_fim.lower().startswith("0x") else int(str_fim)
             except ValueError:
