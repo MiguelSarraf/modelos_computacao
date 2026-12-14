@@ -1,0 +1,28 @@
+[
+	{
+		"entrada": "111",
+		"resultado": false
+	},
+	{
+		"entrada": "11+",
+		"resultado": false
+	},
+	{
+		"entrada": "1++",
+		"resultado": false
+	},
+	{
+		"entrada": "+111",
+		"resultado": false
+	},
+	{
+		"entrada": "1+1",
+		"resultado": true,
+		"saida": "1+1=11"
+	},
+	{
+		"entrada": "11+111",
+		"resultado": true,
+		"saida": "11+111=11111"
+	}
+]

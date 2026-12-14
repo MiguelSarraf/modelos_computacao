@@ -1,0 +1,22 @@
+[
+	{
+		"entrada": "ab",
+		"resultado": true
+	},
+	{
+		"entrada": "b",
+		"resultado": true
+	},
+	{
+		"entrada": "aaaaaaaab",
+		"resultado": true
+	},
+	{
+		"entrada": "a",
+		"resultado": false
+	},
+	{
+		"entrada": "aba",
+		"resultado": false
+	}
+]
