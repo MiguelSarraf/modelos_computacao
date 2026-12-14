@@ -4,7 +4,7 @@ Este projeto implementa simuladores para diversos modelos clássicos da Teoria d
 
 ## Configuração Rápida
 
-Para facilitar a configuração do ambiente e das variáveis necessárias, utilize o script de automação:
+Para facilitar a configuração do ambiente e das variáveis necessárias (como o `MODECOMP_PATH` para localizar recursos visuais como o `logo.png`), utilize o script de automação:
 
 ```bash
 chmod +x install.sh
@@ -40,9 +40,16 @@ Simula uma **Máquina de Turing Não-Determinística Multifita**.
 - Controle rígido de estados finais de aceitação (`q_aceita`) e rejeição (`q_rejeita`).
 - Exporta relatórios complexos contendo o histórico de conteúdo e posições de cabeça de todas as fitas.
 
+### 5. `maquina_von_neumann`
+Simula uma **Máquina de Von Neumann (MVN)** clássica baseada em arquitetura de acumulador com memória de 4096 palavras (12 bits de endereçamento).
+- Suporta operações de desvio (desvio incondicional, desvio se zero, desvio se negativo, chamada de subrotina/desvio com salvamento de retorno).
+- Implementa operações lógicas/aritméticas pela Unidade Lógica e Aritmética (ULA) com representação de complemento de dois para inteiros de 16 bits.
+- Integração com múltiplos periféricos virtuais de Entrada e Saída (Teclado, Arquivo e Som para bips com tempo ajustável).
+- Oferece rotinas para exportação parcial ou total de blocos de memória nos formatos estruturados JSON e CSV (representação matricial de 16 colunas).
+
 ---
 
-## 📋 Como Criar os JSONs para Cada Modelo de Máquina
+## Como Criar os JSONs para Cada Modelo de Máquina
 
 Para carregar qualquer modelo no sistema ou na interface gráfica, você deve formatar as definições em um arquivo `.json` estruturado. Abaixo estão os formatos exigidos para cada tipo:
 
@@ -142,6 +149,34 @@ O `delta` possui dicionários aninhados cuja profundidade equivale ao número de
 }
 ```
 
+### 6. Máquina de Von Neumann (MVN)
+A definição em JSON deve conter o mapa de palavras de memória inicializadas e a lista opcional de dispositivos de E/S mapeados por IDs numéricos:
+```json
+{
+  "profundidade_maxima": 1000,
+  "memoria": {
+    "0x000": "0x3010",
+    "0x002": "0xE001",
+    "0x004": "0xC000"
+  },
+  "dispositivos": {
+    "0": {
+      "funcao": "entrada",
+      "tipo": "teclado"
+    },
+    "1": {
+      "funcao": "saida",
+      "tipo": "tela"
+    },
+    "2": {
+      "funcao": "saida",
+      "tipo": "som",
+      "tempo": 0.35
+    }
+  }
+}
+```
+
 ---
 
 ## Como Executar os Testes
@@ -158,7 +193,7 @@ python3 -m testes.soma_unaria
 
 ---
 
-##  Como Utilizar a Interface Gráfica
+## Como Utilizar a Interface Gráfica
 
 Para iniciar a aplicação visual do projeto, você pode executar o comando principal ou utilizar o alias configurado pelo instalador:
 
@@ -171,20 +206,17 @@ modecomp
 ```
 
 ### Passos Básicos na GUI:
-1. **Seleção de Modelo**: No painel esquerdo, marque a opção desejada correspondente ao modelo que você pretende analisar (ex: *Máquina de Turing*).
-2. **Importação**: Clique em **Carregar Arquivo JSON** para importar a configuração estruturada do seu autômato ou máquina.
-3. **Métricas Rápidas**: Assim que o arquivo for validado, a interface exibirá estatísticas em tempo real, tais como: número de estados, fator de ramificação e a taxa de aceitação (completamente corrigida para o modelo de Turing).
-4. **Processamento**: Insira uma cadeia de teste no campo "Entrada manual" do painel direito e clique em **Processar Entrada**.
-5. **Visualização**: Use o botão **Visualizar / Desenhar Diagrama** para renderizar dinamicamente o fluxo de estados em uma nova janela pop-up.
+1. **Seleção de Modelo**: No painel esquerdo, marque a opção desejada correspondente ao modelo que você pretende analisar. Ao selecionar a **Máquina de Von Neumann (MVN)**, a caixa de entrada de texto manual do painel direito é desabilitada e limpa automaticamente.
+2. **Importação**: Clique em **Carregar Arquivo JSON** para importar a configuração estruturada.
+3. **Métricas Rápidas**: Assim que o arquivo for validado, a interface exibirá estatísticas em tempo real, tais como número de estados, fator de ramificação e taxa de aceitação (exibindo `-` para a MVN).
+4. **Processamento**: Para os autômatos e máquinas clássicos, insira uma cadeia de teste no campo "Entrada manual" e clique em **Processar Entrada**. Para a MVN, clique diretamente em **Processar Entrada**.
+5. **Painel de Controle MVN**: Ao finalizar a execução da MVN, uma janela popup de controle será aberta oferecendo:
+   - **Exportação de Bloco de Memória**: Permite especificar um intervalo de endereços (em formato decimal ou hexadecimal, ex. `0x000` até `0xFFF`) e salvar em arquivos JSON ou CSV.
+   - **Pré-visualização e Exportação de Logs**: Exibe um resumo dos últimos 8 ciclos de clock de execução da CPU da máquina e um botão para exportar o log de ciclos completo para um arquivo `.csv`.
+6. **Visualização**: Para os demais autômatos, use o botão **Visualizar / Desenhar Diagrama** para renderizar dinamicamente o fluxo de estados em uma nova janela pop-up.
 
 ---
 
 ## Nota de Geração por IA
 
 O código e a estrutura lógica deste repositório foram gerados assistidos por Inteligência Artificial (utilizando o modelo de linguagem **Gemini Pro (versão 1.5)** da Google), passando posteriormente por um processo rigoroso de **revisão e validação manual** para garantia de integridade, robustez matemática e consistência das regras de transição.
-
-Se você encontrar algum problema com as implementações desse repositório, por favor abra uma issue e eu tentarei resolver o mais rápido possível.
-
-## Implementação futura
-
-Já está previsto, para o futuro desse repositório, a adição de um modelo de Máquina de Vonn Neuman simples com linguagens de máquina e montagem para abordagem de modelos mais modernos de computação.
