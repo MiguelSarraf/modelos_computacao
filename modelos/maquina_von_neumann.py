@@ -37,6 +37,10 @@ class DispositivoEntrada:
         byte2 = caracteres[1] & 0xFF
         return (byte1 << 8) | byte2
 
+    def reiniciar_buffer(self) -> None:
+        self.buffer_teclado = ""
+        self.ponteiro_arquivo = 0
+
 
 class DispositivoSaida:
     def __init__(self, tipo: str, caminho_arquivo: Optional[str] = None, tempo_execucao: Optional[str] = None) -> None:
@@ -76,7 +80,7 @@ class DispositivoSaida:
 
 class maquina_von_neumann:
     def __init__(
-        self, 
+        self,
         memoria: Dict[int, int],
         profundidade_maxima: int = 1000,
         dispositivos: Optional[Dict[int, Union[DispositivoEntrada, DispositivoSaida]]] = None
@@ -298,7 +302,7 @@ class maquina_von_neumann:
             }
             with open(caminho_arquivo, mode="w", encoding="utf-8") as f:
                 json.dump(copia_memoria, f, indent=4)
-        else: 
+        else:
             # Formato CSV com representação matricial de 16 colunas
             cabecalho = ["Linha"] + [f"0x{col:X}" for col in range(16)]
             with open(caminho_arquivo, mode="w", encoding="utf-8", newline="") as f:
@@ -319,6 +323,11 @@ class maquina_von_neumann:
                         else:
                             linha_dados.append("")
                     escritor.writerow(linha_dados)
+
+    def reiniciar_dispositivos(self) -> None:
+        for dispositivo in self.dispositivos.values():
+            if isinstance(dispositivo, DispositivoEntrada):
+                dispositivo.reiniciar_buffer()
 
     def num_estados(self) -> None:
         return None

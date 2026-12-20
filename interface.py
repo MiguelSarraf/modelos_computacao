@@ -119,6 +119,15 @@ class AppModelosComputacao:
         )
         self.btn_desenhar.pack(fill=tk.X, pady=5)
 
+        # Botão para limpar buffers da MVN
+        self.btn_limpar_buffers = ttk.Button(
+            self.frame_direito,
+            text="Limpar buffers",
+            command=self._limpar_buffers_mvn,
+            state=tk.DISABLED
+        )
+        self.btn_limpar_buffers.pack(fill=tk.X, pady=5)
+
         # Container inferior para botões de controle global como Fechar no canto inferior direito
         self.frame_botoes_inferior = ttk.Frame(self.frame_direito)
         self.frame_botoes_inferior.pack(side=tk.BOTTOM, fill=tk.X, pady=(10, 0))
@@ -156,17 +165,28 @@ class AppModelosComputacao:
             self.txt_entrada.configure(state=tk.NORMAL)
             self.lbl_entrada_titulo.configure(text="Entrada manual:")
             self.btn_desenhar.configure(state=tk.NORMAL if self.modelo_carregado else tk.DISABLED)
+            self.btn_limpar_buffers.configure(state=tk.DISABLED)
         elif tipo == "maquina_von_neumann":
             self.chk_deterministico.configure(state=tk.DISABLED)
             self.txt_entrada.delete(0, tk.END)
             self.txt_entrada.configure(state=tk.DISABLED)
             self.lbl_entrada_titulo.configure(text="Entrada manual:")
             self.btn_desenhar.configure(state=tk.DISABLED)
+            self.btn_limpar_buffers.configure(state=tk.NORMAL if self.modelo_carregado else tk.DISABLED)
         else:
             self.chk_deterministico.configure(state=tk.DISABLED)
             self.txt_entrada.configure(state=tk.NORMAL)
             self.lbl_entrada_titulo.configure(text="Entrada manual:")
             self.btn_desenhar.configure(state=tk.NORMAL if self.modelo_carregado else tk.DISABLED)
+            self.btn_limpar_buffers.configure(state=tk.DISABLED)
+
+    def _limpar_buffers_mvn(self):
+        if self.modelo_carregado and self.tipo_modelo_selecionado.get() == "maquina_von_neumann":
+            try:
+                self.modelo_carregado.reiniciar_dispositivos()
+                messagebox.showinfo("Sucesso", "Buffers dos dispositivos reiniciados com sucesso!")
+            except Exception as e:
+                messagebox.showerror("Erro", f"Não foi possível limpar os buffers:\n{str(e)}")
 
     def _calcular_metricas(self, tipo):
         modelo = self.modelo_carregado
@@ -222,13 +242,16 @@ class AppModelosComputacao:
             self.btn_processar.configure(state=tk.NORMAL)
             if tipo == "maquina_von_neumann":
                 self.btn_desenhar.configure(state=tk.DISABLED)
+                self.btn_limpar_buffers.configure(state=tk.NORMAL)
             else:
                 self.btn_desenhar.configure(state=tk.NORMAL)
+                self.btn_limpar_buffers.configure(state=tk.DISABLED)
             messagebox.showinfo("Sucesso", "Modelo carregado com sucesso!")
         except Exception as e:
             messagebox.showerror("Erro ao Carregar", f"Não foi possível instanciar o modelo:\n{str(e)}")
             self.btn_processar.configure(state=tk.DISABLED)
             self.btn_desenhar.configure(state=tk.DISABLED)
+            self.btn_limpar_buffers.configure(state=tk.DISABLED)
             self.modelo_carregado = None
 
     def _mostrar_popup_aceitacao(self, mensagem_texto):
