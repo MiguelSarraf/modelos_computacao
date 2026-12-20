@@ -11,12 +11,12 @@
 		"0": {
 			"funcao": "entrada",
 			"tipo": "arquivo",
-			"caminho": "testes/sinfonia.txt"
+			"caminho": "testes/fur_elise.txt"
 		},
 		"1": {
 			"funcao": "saida",
 			"tipo": "som",
-			"tempo": "0.25"
+			"tempo": "0.3"
 		}
 	}
 }
