@@ -93,12 +93,12 @@ def executar_testes(modelo: Any, caminho_testes_json: str, caminho_log_resultado
         else:
             linhas_log.append(f"[FALHA] Teste {i}: Entrada '{entrada}' falhou. Motivos: {'; '.join(motivo_erro)}")
             
-    porcentagem_acerto = (acertos / total_testes) * 100
+    taxa_acerto = acertos / total_testes
     
-    linhas_log.append(f"\nResultado Final: {acertos}/{total_testes} acertos ({porcentagem_acerto:.2f}%)\n")
+    linhas_log.append(f"\nResultado Final: {acertos}/{total_testes} acertos ({100*taxa_acerto:.2f}%)\n")
     
     # Gravação do Log
     with open(caminho_log_resultado, "w", encoding="utf-8") as f_log:
         f_log.write("\n".join(linhas_log))
 
-    return porcentagem_acerto
+    return taxa_acerto
